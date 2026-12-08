@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Direktori Mahasiswa MVC — Live Search Demo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231d4ed8'/><text x='16' y='21' font-size='14' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'>SI</text></svg>">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SI</div>
+        <div>
+          <div class="brand-title">Direktori Mahasiswa <span class="badge-demo">Live Demo</span></div>
+          <div class="brand-sub">Simulasi Live Search AJAX &amp; CRUD · Mirroring PHP MVC (<code>MahasiswaController</code> / <code>ajax/search.php</code>)</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="btnReset">Reset Data</button>
+        <button type="button" class="btn btn-outline-green" id="btnExportCsv">Download Excel (CSV)</button>
+        <button type="button" class="btn btn-outline-slate" id="btnPrintPdf">Cetak / PDF</button>
+        <button type="button" class="btn btn-primary" id="btnAddStudent">+ Tambah Mahasiswa</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-shell">
+    <!-- Print Header (Visible when printing) -->
+    <section class="print-header">
+      <div class="print-org">SISTEM INFORMASI AKADEMIK KAMPUS</div>
+      <h1>Laporan Data Mahasiswa Aktif</h1>
+      <p id="printMetaLine">Dicetak dari Direktori Mahasiswa MVC</p>
+    </section>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Ringkasan Akademik">
+      <article class="kpi-card">
+        <div class="kpi-label">Total Mahasiswa</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-meta" id="kpiFilteredMeta">Menampilkan semua data</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Rata-rata IPK</div>
+        <div class="kpi-value" id="kpiAvgGpa">0.00</div>
+        <div class="kpi-meta">Dari hasil filter aktif</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Predikat Cum Laude (&ge; 3.50)</div>
+        <div class="kpi-value" id="kpiCumLaude">0</div>
+        <div class="kpi-meta">Mahasiswa berprestasi</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Cakupan Program Studi</div>
+        <div class="kpi-value" id="kpiMajors">0</div>
+        <div class="kpi-meta">Program studi aktif</div>
+      </article>
+    </section>
+
+    <!-- Live Search & Filters -->
+    <section class="panel filter-panel no-print">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <input type="search" id="liveSearch" placeholder="Cari instan NIM, nama mahasiswa, jurusan, atau kota asal..." autocomplete="off">
+          <span class="search-status" id="searchStatus" hidden>Mencari...</span>
+        </div>
+        <button type="button" class="btn btn-secondary" id="btnClearFilters">Bersihkan Filter</button>
+      </div>
+
+      <div class="filters-grid">
+        <div class="field">
+          <label for="filterFaculty">Fakultas</label>
+          <select id="filterFaculty">
+            <option value="all">Semua Fakultas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterSemester">Semester</label>
+          <select id="filterSemester">
+            <option value="all">Semua Semester</option>
+            <option value="1-2">Semester 1 – 2</option>
+            <option value="3-4">Semester 3 – 4</option>
+            <option value="5-6">Semester 5 – 6</option>
+            <option value="7-8">Semester 7 – 8</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterGpa">Rentang IPK</label>
+          <select id="filterGpa">
+            <option value="all">Semua Rentang IPK</option>
+            <option value="high">Cum Laude (&ge; 3.50)</option>
+            <option value="mid">Sangat Memuaskan (3.00 – 3.49)</option>
+            <option value="low">Perlu Pembinaan (&lt; 3.00)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Table -->
+    <section class="panel table-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Daftar Mahasiswa</h2>
+          <p class="panel-desc" id="resultCountLabel">Menampilkan 0 mahasiswa</p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>NIM</th>
+              <th>Nama Mahasiswa</th>
+              <th>Program Studi &amp; Fakultas</th>
+              <th>Semester</th>
+              <th>Kota Asal</th>
+              <th>IPK</th>
+              <th class="text-right no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer no-print">
+    <div class="container footer-inner">
+      <span>Arsitektur Asli: PHP MVC + AJAX Live Search (<code>ajax/search.php</code>, <code>export_excel.php</code>, <code>export_pdf.php</code>, <code>kampus.sql</code>)</span>
+      <span>Perubahan disimpan otomatis di <code>localStorage</code></span>
+    </div>
+  </footer>
+
+  <!-- Add / Edit Student Modal -->
+  <div class="modal-backdrop no-print" id="studentModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+      <div class="modal-head">
+        <h3 id="studentModalTitle">Tambah Mahasiswa</h3>
+        <button type="button" class="icon-close" id="btnCloseModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="studentForm" class="modal-body">
+        <input type="hidden" id="editId">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="inputNim">NIM</label>
+            <input type="text" id="inputNim" required placeholder="Contoh: A12.2024.07163">
+          </div>
+          <div class="field">
+            <label for="inputSemester">Semester</label>
+            <input type="number" id="inputSemester" min="1" max="14" value="4" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="inputNama">Nama Lengkap</label>
+          <input type="text" id="inputNama" required placeholder="Nama mahasiswa">
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="inputFakultas">Fakultas</label>
+            <select id="inputFakultas" required>
+              <option value="Fakultas Ilmu Komputer">Fakultas Ilmu Komputer</option>
+              <option value="Fakultas Ekonomi & Bisnis">Fakultas Ekonomi &amp; Bisnis</option>
+              <option value="Fakultas Teknik">Fakultas Teknik</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inputJurusan">Program Studi / Jurusan</label>
+            <input type="text" id="inputJurusan" required placeholder="Sistem Informasi">
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="inputKota">Kota Asal</label>
+            <input type="text" id="inputKota" required placeholder="Semarang">
+          </div>
+          <div class="field">
+            <label for="inputIpk">IPK (0.00 – 4.00)</label>
+            <input type="number" id="inputIpk" step="0.01" min="0" max="4" value="3.50" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveStudent">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop no-print" id="deleteModal" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-head">
+        <h3 id="deleteModalTitle">Hapus Data Mahasiswa</h3>
+        <button type="button" class="icon-close" id="btnCloseDelete" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">Yakin ingin menghapus data <strong id="deleteTargetName"></strong>?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelDelete">Batal</button>
+          <button type="button" class="btn btn-danger" id="btnConfirmDelete">Hapus Permanen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast no-print" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="demo.js"></script>
+</body>
+</html>
